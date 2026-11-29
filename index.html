@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meta IT School — Face ID Davomat va Nazorat Tizimi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🎓</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<style>
+:root {
+  --bg: #090d16;
+  --card: #111827;
+  --card2: #1e293b;
+  --fg: #f8fafc;
+  --mut: #94a3b8;
+  --ac: #3b82f6;
+  --ac-glow: rgba(59, 130, 246, 0.35);
+  --ok: #10b981;
+  --warn: #f59e0b;
+  --no: #ef4444;
+  --bd: #1f2937;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+}
+header {
+  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+  border-bottom: 1px solid var(--bd);
+  padding: 14px 18px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.hdr-in {
+  max-width: 1180px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 20px;
+  color: #fff;
+  box-shadow: 0 4px 16px var(--ac-glow);
+}
+.brand h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+.brand small {
+  color: var(--mut);
+  font-size: 12px;
+  display: block;
+}
+.bot-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.25); }
+}
+
+nav {
+  max-width: 1180px;
+  margin: 14px auto 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+nav button {
+  background: var(--card);
+  color: var(--mut);
+  border: 1px solid var(--bd);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font: 600 14px inherit;
+  cursor: pointer;
+  transition: 0.15s;
+}
+nav button.on {
+  background: var(--ac);
+  color: #fff;
+  border-color: var(--ac);
+  box-shadow: 0 4px 14px var(--ac-glow);
+}
+
+main {
+  max-width: 1180px;
+  margin: auto;
+  padding: 18px;
+}
+.tab { display: none; }
+.tab.on { display: block; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 18px;
+}
+@media (max-width: 880px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cam-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/10;
+  background: #020617;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #1e293b;
+}
+.cam-box video, .cam-box img.cctv-feed, .cam-box canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid rgba(59, 130, 246, 0.35);
+  border-radius: 14px;
+}
+.scan-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+  box-shadow: 0 0 12px #38bdf8;
+  animation: scan 2.6s ease-in-out infinite;
+}
+@keyframes scan {
+  0%, 100% { top: 14%; }
+  50% { top: 84%; }
+}
+.hud-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 10;
+}
+.badge {
+  background: rgba(9, 13, 22, 0.82);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hud-bottom {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  background: rgba(9, 13, 22, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 10;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  margin: 10px 0 5px;
+}
+input, select {
+  width: 100%;
+  background: #0b1120;
+  color: var(--fg);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font: 500 14.5px inherit;
+  outline: none;
+}
+input:focus, select:focus {
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px var(--ac-glow);
+}
+.btn {
+  background: var(--ac);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font: 600 14px inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: 0.15s;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-ok { background: var(--ok); }
+.btn-warn { background: var(--warn); color: #090d16; }
+.btn-no { background: var(--no); }
+.btn-sec { background: #1e293b; border: 1px solid #334155; }
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 460px;
+  overflow-y: auto;
+}
+.log-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  padding: 10px;
+  border-radius: 12px;
+}
+.log-item img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #334155;
+}
+.log-meta { flex: 1; min-width: 0; }
+.log-meta b { display: block; font-size: 15px; }
+.log-meta span { font-size: 12.5px; color: var(--mut); display: block; }
+.tag-ok {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.tag-warn {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.student-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.student-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.student-left img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--ac);
+}
+
+.alert-box {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+.lock-screen {
+  max-width: 440px;
+  margin: 30px auto;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-in">
+    <div class="brand">
+      <div class="logo-box">M</div>
+      <div>
+        <h1>META IT SCHOOL — FACE ID</h1>
+        <small>Biometrik davomat, kuzatuv kamera va Telegram ota-ona xabarnoma tizimi</small>
+      </div>
+    </div>
+    <div class="bot-pill">
+      <span class="pulse"></span>
+      <span id="bot-status-text">@Frontend_it_davomat_bot tekshirilmoqda...</span>
+    </div>
+  </div>
+  <nav>
+    <button type="button" data-tab="scanner" class="on">📷 Face ID Terminal (Kirish)</button>
+    <button type="button" data-tab="admin">➕ O‘quvchi qo‘shish (Admin)</button>
+    <button type="button" data-tab="parents">👨‍👩‍👧 Ota-onalar va Telegram</button>
+    <button type="button" data-tab="settings">⚙️ Kamera & Bot Sozlamalari</button>
+  </nav>
+</header>
+
+<main>
+  <!-- TAB 1: LIVE FACE ID SCANNER -->
+  <section id="tab-scanner" class="tab on">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Jonli Yuzni Tanish Kamerasi</span>
+          <span class="badge" id="model-status">AI model yuklanmoqda...</span>
+        </h2>
+
+        <div class="cam-box" id="scan-stage">
+          <video id="scan-video" autoplay muted playsinline></video>
+          <img id="scan-cctv" class="cctv-feed" style="display:none" crossorigin="anonymous" alt="CCTV Stream">
+          <canvas id="scan-canvas"></canvas>
+          <div class="scan-overlay"><div class="scan-line"></div></div>
+          <div class="hud-top">
+            <span class="badge" id="active-cam-label">Kamera: Standart</span>
+            <span class="badge" id="clock-badge">00:00:00</span>
+          </div>
+          <div class="hud-bottom">
+            <div>
+              <b id="scan-result-title" style="font-size:15px;">Kameraga qarang...</b>
+              <div id="scan-result-sub" style="font-size:12.5px;color:#94a3b8;">O‘quvchi aniqlanganda ota-onaga rasm, ism, guruh va vaqt yuboriladi</div>
+            </div>
+            <button type="button" class="btn btn-sec" id="btn-switch-cam">🔄 Kamera</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <button type="button" class="btn btn-ok" id="btn-start-scan">▶ Skanerni ishga tushirish</button>
+          <button type="button" class="btn btn-sec" id="btn-sync-tg">🔄 Ota-ona Telegramlarini yangilash</button>
+          <button type="button" class="btn btn-sec" id="btn-test-msg">📨 Test xabar yuborish</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Bugungi kelgan o‘quvchilar</span>
+          <span class="badge" id="today-count">0 ta</span>
+        </h2>
+        <div class="log-list" id="attendance-logs">
+          <div style="color:var(--mut);font-size:14px;padding:12px;">Hali davomat qayd etilmadi. O‘quvchi kamera oldidan o‘tganda shu yerda ko‘rinadi.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ADMIN ADD STUDENT -->
+  <section id="tab-admin" class="tab">
+    <div id="admin-lock-view" class="card lock-screen">
+      <div style="font-size:42px;margin-bottom:8px;">🔐</div>
+      <h2>Faqat Admin uchun ruxsat</h2>
+      <p style="color:var(--mut);font-size:14px;">
+        Telegram botga (<b>@Frontend_it_davomat_bot</b>) kirib <b>/start</b> bosing yoki tasdiqlangan Admin Chat ID (<code>6078007689</code>) bilan kiring.
+      </p>
+      <label style="text-align:left;">Admin Chat ID</label>
+      <input type="text" id="admin-id-input" placeholder="Masalan: 6078007689">
+      <div class="row" style="justify-content:center;margin-top:14px;">
+        <button type="button" class="btn" id="btn-verify-admin">✅ Adminni tasdiqlash</button>
+        <button type="button" class="btn btn-sec" id="btn-check-bot-start">🤖 Botdagi /start ni tekshirish</button>
+      </div>
+      <p id="admin-lock-msg" style="font-size:13px;color:var(--warn);margin-top:10px;"></p>
+    </div>
+
+    <div id="admin-panel-view" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>➕ Yangi o‘quvchini Face ID ga kiritish</span>
+            <span class="tag-ok">Admin tasdiqlangan</span>
+          </h2>
+          <div class="alert-box">
+            O‘quvchi boshini kamera markaziga to‘g‘rilab <b>«📸 Yuzni skanerlash (3 kadr)»</b> tugmasini bosing. Tizim bir nechta kadr olib, yuzning biometrik kodini aniqroq saqlaydi.
+          </div>
+
+          <div class="cam-box" style="aspect-ratio:4/3;">
+            <video id="reg-video" autoplay muted playsinline></video>
+            <img id="reg-cctv" class="cctv-feed" style="display:none" crossorigin="anonymous" alt="CCTV">
+            <canvas id="reg-canvas"></canvas>
+            <div class="hud-top">
+              <span class="badge">Face ID Ro‘yxatga olish</span>
+              <button type="button" class="btn btn-sec" style="padding:4px 10px;font-size:12px;" id="btn-reg-switch">🔄 Kamera almashtirish</button>
+            </div>
+          </div>
+
+          <label>O‘quvchining Ism va Familiyasi *</label>
+          <input type="text" id="st-name" placeholder="Masalan: Abdulloh Karimov">
+
+          <label>Guruh / Sinf *</label>
+          <input type="text" id="st-group" placeholder="Masalan: Frontend-12 yoki 9-A sinf">
+
+          <label>Ota-onaning Telegram ochilgan telefon raqami *</label>
+          <input type="tel" id="st-parent-phone" placeholder="+998901234567">
+
+          <label>Ota-ona Telegram Chat ID (ixtiyoriy — agar raqam orqali ulanmagan bo‘lsa)</label>
+          <input type="text" id="st-parent-chatid" placeholder="Ota-ona botga /start bosib raqam yuborsa avtomatik to‘ladi">
+
+          <div class="row">
+            <button type="button" class="btn btn-ok" id="btn-capture-student" style="flex:1;">📸 Yuzni skanerlash va Face ID saqlash</button>
+          </div>
+          <p id="reg-status" style="font-size:13.5px;margin-top:10px;font-weight:600;"></p>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Ro‘yxatdagi o‘quvchilar bazasi</span>
+            <span class="badge" id="students-total">0 nafar</span>
+          </h2>
+          <div class="row" style="margin-top:0;margin-bottom:12px;">
+            <button type="button" class="btn btn-sec" id="btn-export-db">⬇️ Bazani saqlash (JSON)</button>
+            <button type="button" class="btn btn-sec" id="btn-import-db-trigger">⬆️ Bazani yuklash (JSON)</button>
+            <input type="file" id="import-db-file" accept="application/json" style="display:none;">
+          </div>
+          <div class="log-list" id="students-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PARENTS TELEGRAM LINKING -->
+  <section id="tab-parents" class="tab">
+    <div class="card">
+      <h2>👨‍👩‍👧 Ota-onalar Telegramini avtomatik bog‘lash</h2>
+      <div class="alert-box">
+        <b>Qanday ishlaydi?</b><br>
+        1. Ota-ona Telegramdan <b>@Frontend_it_davomat_bot</b> ga kiradi va <b>/start</b> bosadi.<br>
+        2. Botga o‘z telefon raqamini (<code>+998...</code>) yuboradi yoki Kontakt ulashish tugmasini bosadi.<br>
+        3. Pastdagi <b>«🔄 Botdan yangi ota-onalarni yuklash»</b> tugmasini bossangiz, tizim o‘sha raqamni o‘quvchining ota-onasi profiliga avtomatik ulaydi! Farzandi maktabga kelishi bilan ota-onaga <b>jonli rasm + ism-familiya + guruh + kelgan soati</b> boradi.
+      </div>
+
+      <div class="row" style="margin-bottom:14px;">
+        <button type="button" class="btn" id="btn-fetch-parents">🔄 Botdan yangi ota-onalarni yuklash</button>
+        <button type="button" class="btn btn-sec" id="btn-send-welcome-menu">📲 Bot menyusini yangilash</button>
+      </div>
+
+      <div class="log-list" id="parents-map-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CAMERA & BOT SETTINGS -->
+  <section id="tab-settings" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>🎥 Kamera manbasini tanlash (Telefon, USB yoki Kuzatuv kamera)</h2>
+        <label>Kamera turi</label>
+        <select id="cam-mode-select">
+          <option value="device">📱 Telefon / Noutbuk / USB Veb-kamera</option>
+          <option value="cctv">📹 IP Kuzatuv kamerasi (HTTP / MJPEG oqim URL)</option>
+        </select>
+
+        <div id="device-cam-wrap">
+          <label>Qurilmadagi kamerani tanlang</label>
+          <select id="video-devices-select"></select>
+        </div>
+
+        <div id="cctv-cam-wrap" style="display:none;">
+          <label>Kuzatuv kamerasi (IP / MJPEG / Snapshot) manzili</label>
+          <input type="text" id="cctv-url-input" placeholder="Masalan: http://192.168.1.64:8080/video">
+          <small style="color:var(--mut);display:block;margin-top:6px;">
+            Eslatma: IP kamerangizning HTTP/MJPEG video oqimini kiriting. Agar kamerada RTSP bo‘lsa, mahalliy HTTP stream bridge (masalan go2rtc yoki VLC HTTP stream) orqali ulang.
+          </small>
+        </div>
+
+        <label>Bir o‘quvchiga qayta xabar yuborish oralig‘i (Anti-Spam, daqiqa)</label>
+        <input type="number" id="cooldown-input" value="60" min="1" max="720">
+
+        <label>Yuzni tanish aniqlik chegarasi (0.45 = qat'iyroq, 0.56 = yumshoqroq)</label>
+        <input type="number" id="match-threshold-input" value="0.52" min="0.35" max="0.7" step="0.01">
+
+        <div class="row">
+          <button type="button" class="btn btn-ok" id="btn-save-cam">💾 Kamera sozlamalarini saqlash</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🤖 Telegram Bot & Xavfsizlik Sozlamalari</h2>
+        <label>Telegram Bot Token</label>
+        <input type="password" id="cfg-token" value="9079914010:AAF9c5YtAFeZsaCS0uhnLcfJnPBSE9Qw2BI">
+
+        <label>Ruxsat etilgan Admin Chat ID (faqat shu ID o‘quvchi qo‘sha oladi)</label>
+        <input type="text" id="cfg-admin-id" value="6078007689">
+
+        <label>Maktab nomi</label>
+        <input type="text" id="cfg-school-name" value="Meta IT School">
+
+        <div class="row">
+          <button type="button" class="btn" id="btn-save-bot">💾 Bot sozlamalarini saqlash</button>
+          <button type="button" class="btn btn-sec" id="btn-toggle-token">👁 Tokenni ko‘rsatish</button>
+        </div>
+        <p id="settings-msg" style="font-size:13px;color:var(--ok);margin-top:10px;"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const DEFAULT_CFG = {
+  token: "9079914010:AAF9c5YtAFeZsaCS0uhnLcfJnPBSE9Qw2BI",
+  adminId: "6078007689",
+  schoolName: "Meta IT School",
+  camMode: "device",
+  deviceId: "",
+  cctvUrl: "",
+  cooldownMin: 60,
+  matchThreshold: 0.52
+};
+
+let CFG = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem("meta_face_cfg") || "{}"));
+let STUDENTS = JSON.parse(localStorage.getItem("meta_face_students") || "[]");
+let PHONE_MAP = JSON.parse(localStorage.getItem("meta_face_phones") || "{}");
+let LOGS = JSON.parse(localStorage.getItem("meta_face_logs") || "[]");
+let LAST_SENT = {};
+let LAST_UPDATE_ID = Number(localStorage.getItem("meta_tg_offset") || "0");
+let adminUnlocked = false;
+let modelsLoaded = false;
+let faceMatcher = null;
+let currentStream = null;
+let regStream = null;
+let scanInterval = null;
+let facingMode = "user";
+let isSyncingTg = false;
+
+function saveState() {
+  localStorage.setItem("meta_face_cfg", JSON.stringify(CFG));
+  localStorage.setItem("meta_face_students", JSON.stringify(STUDENTS));
+  localStorage.setItem("meta_face_phones", JSON.stringify(PHONE_MAP));
+  localStorage.setItem("meta_face_logs", JSON.stringify(LOGS));
+}
+
+function normPhone(p) {
+  const digits = String(p || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 9) return "+998" + digits;
+  if (digits.startsWith("998")) return "+" + digits;
+  return "+" + digits;
+}
+
+setInterval(() => {
+  const now = new Date();
+  $("clock-badge").textContent = now.toLocaleTimeString("uz-UZ", { hour12: false });
+}, 1000);
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button, .tab").forEach(el => el.classList.remove("on"));
+    btn.classList.add("on");
+    $("tab-" + btn.dataset.tab).classList.add("on");
+    if (btn.dataset.tab === "admin") {
+      checkAdminAccess();
+      if (adminUnlocked) startRegCamera();
+    } else {
+      stopRegCamera();
+    }
+    if (btn.dataset.tab === "parents") renderParentsMap();
+  };
+});
+
+async function loadModels() {
+  const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/";
+  try {
+    $("model-status").textContent = "AI neyron tarmoq yuklanmoqda...";
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+    ]);
+    modelsLoaded = true;
+    $("model-status").textContent = "✅ AI Face ID tayyor";
+    $("model-status").style.color = "#34d399";
+    rebuildMatcher();
+  } catch (err) {
+    $("model-status").textContent = "⚠️ Model yuklanmadi (internetni tekshiring)";
+    $("model-status").style.color = "#f87171";
+  }
+}
+
+function rebuildMatcher() {
+  if (!modelsLoaded || !STUDENTS.length) {
+    faceMatcher = null;
+    return;
+  }
+  const threshold = Number(CFG.matchThreshold) || 0.52;
+  const labeled = STUDENTS.map(st => {
+    const rawList = Array.isArray(st.descriptors) && st.descriptors.length
+      ? st.descriptors
+      : (st.descriptor ? [st.descriptor] : []);
+    const typedList = rawList.map(arr => new Float32Array(arr));
+    return new faceapi.LabeledFaceDescriptors(st.id, typedList);
+  }).filter(item => item.descriptors.length > 0);
+
+  faceMatcher = labeled.length ? new faceapi.FaceMatcher(labeled, threshold) : null;
+}
+
+async function populateCameras() {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videos = devices.filter(d => d.kind === "videoinput");
+    const sel = $("video-devices-select");
+    sel.innerHTML = videos.map((v, i) =>
+      `<option value="${v.deviceId}" ${v.deviceId === CFG.deviceId ? "selected" : ""}>${v.label || "Kamera #" + (i + 1)}</option>`
+    ).join("");
+  } catch (e) {}
+}
+
+async function startScannerCamera() {
+  stopScannerCamera();
+  const vid = $("scan-video");
+  const cctv = $("scan-cctv");
+
+  if (CFG.camMode === "cctv" && CFG.cctvUrl) {
+    vid.style.display = "none";
+    cctv.style.display = "block";
+    cctv.src = CFG.cctvUrl;
+    $("active-cam-label").textContent = "📹 Kuzatuv kamerasi (CCTV)";
+    startScanLoop();
+    return;
+  }
+
+  cctv.style.display = "none";
+  vid.style.display = "block";
+  try {
+    const constraints = CFG.deviceId
+      ? { video: { deviceId: { exact: CFG.deviceId } }, audio: false }
+      : { video: { facingMode }, audio: false };
+    currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+    vid.srcObject = currentStream;
+    await vid.play();
+    $("active-cam-label").textContent = "📷 Jonli kamera faol";
+    populateCameras();
+    startScanLoop();
+  } catch (err) {
+    $("scan-result-title").textContent = "Kamera ruxsati berilmadi!";
+    $("scan-result-sub").textContent = "Brauzer sozlamalaridan kameraga ruxsat bering yoki IP kamera kiriting.";
+  }
+}
+
+function stopScannerCamera() {
+  if (scanInterval) clearInterval(scanInterval);
+  if (currentStream) {
+    currentStream.getTracks().forEach(t => t.stop());
+    currentStream = null;
+  }
+}
+
+async function startRegCamera() {
+  stopRegCamera();
+  const vid = $("reg-video");
+  const cctv = $("reg-cctv");
+  if (CFG.camMode === "cctv" && CFG.cctvUrl) {
+    vid.style.display = "none";
+    cctv.style.display = "block";
+    cctv.src = CFG.cctvUrl;
+    return;
+  }
+  cctv.style.display = "none";
+  vid.style.display = "block";
+  try {
+    const constraints = CFG.deviceId
+      ? { video: { deviceId: { exact: CFG.deviceId } }, audio: false }
+      : { video: { facingMode }, audio: false };
+    regStream = await navigator.mediaDevices.getUserMedia(constraints);
+    vid.srcObject = regStream;
+    await vid.play();
+  } catch (e) {}
+}
+
+function stopRegCamera() {
+  if (regStream) {
+    regStream.getTracks().forEach(t => t.stop());
+    regStream = null;
+  }
+}
+
+function getActiveSource(isReg = false) {
+  if (CFG.camMode === "cctv" && CFG.cctvUrl) {
+    return isReg ? $("reg-cctv") : $("scan-cctv");
+  }
+  return isReg ? $("reg-video") : $("scan-video");
+}
+
+function startScanLoop() {
+  if (scanInterval) clearInterval(scanInterval);
+  scanInterval = setInterval(async () => {
+    if (!modelsLoaded) return;
+    const src = getActiveSource(false);
+    const canvas = $("scan-canvas");
+    const w = src.videoWidth || src.naturalWidth || 640;
+    const h = src.videoHeight || src.naturalHeight || 480;
+    if (!w || !h) return;
+
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    try {
+      const detections = await faceapi
+        .detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+        .withFaceLandmarks()
+        .withFaceDescriptors();
+
+      for (const det of detections) {
+        const box = det.detection.box;
+        let label = "Noma'lum shaxs";
+        let color = "#f59e0b";
+
+        if (faceMatcher) {
+          const best = faceMatcher.findBestMatch(det.descriptor);
+          if (best.label !== "unknown") {
+            const student = STUDENTS.find(s => s.id === best.label);
+            if (student) {
+              const pct = Math.max(0, Math.min(99, Math.round((1 - best.distance) * 100)));
+              label = `${student.name} · ${student.group} (${pct}%)`;
+              color = "#10b981";
+              handleRecognizedStudent(student, src, pct);
+            }
+          }
+        }
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+        ctx.fillStyle = color;
+        ctx.fillRect(box.x, Math.max(0, box.y - 28), Math.max(170, label.length * 8.2), 28);
+        ctx.fillStyle = "#090d16";
+        ctx.font = "bold 14px Outfit, sans-serif";
+        ctx.fillText(label, box.x + 6, Math.max(19, box.y - 8));
+      }
+    } catch (e) {}
+  }, 850);
+}
+
+async function handleRecognizedStudent(student, videoEl, confidencePct = 90) {
+  const now = Date.now();
+  const cooldownMs = (Number(CFG.cooldownMin) || 60) * 60 * 1000;
+  if (LAST_SENT[student.id] && (now - LAST_SENT[student.id]) < cooldownMs) {
+    $("scan-result-title").textContent = `✅ ${student.name} (${student.group}) — davomat qayd etilgan`;
+    return;
+  }
+  LAST_SENT[student.id] = now;
+
+  const snapCanvas = document.createElement("canvas");
+  snapCanvas.width = videoEl.videoWidth || videoEl.naturalWidth || 640;
+  snapCanvas.height = videoEl.videoHeight || videoEl.naturalHeight || 480;
+  snapCanvas.getContext("2d").drawImage(videoEl, 0, 0, snapCanvas.width, snapCanvas.height);
+
+  let photoDataUrl = "";
+  try {
+    photoDataUrl = snapCanvas.toDataURL("image/jpeg", 0.85);
+  } catch (e) {
+    photoDataUrl = student.avatar || "";
+  }
+
+  const timeStr = new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const dateStr = new Date().toLocaleDateString("uz-UZ");
+
+  $("scan-result-title").textContent = `✅ ${student.name} — ${student.group}`;
+  $("scan-result-sub").textContent = `Vaqt: ${timeStr} | Aniqlik: ${confidencePct}% | Ota-onaga rasm va ma'lumot yuborilmoqda...`;
+
+  const parentEntry = PHONE_MAP[normPhone(student.parentPhone)];
+  const parentChatId = student.parentChatId || (parentEntry && parentEntry.chatId) || "";
+
+  const caption =
+    `🎓 <b>${CFG.schoolName} — Face ID Davomat</b>\n\n` +
+    `👤 <b>Ism-familiya:</b> ${student.name}\n` +
+    `📚 <b>Guruh / Sinf:</b> ${student.group}\n` +
+    `🕒 <b>Kelgan vaqti:</b> ${timeStr} (${dateStr})\n` +
+    `✅ Holati: <b>Maktabga yetib keldi</b>`;
+
+  let sentResult = { ok: false, reason: "Ota-ona botga ulanmagan" };
+  if (parentChatId) {
+    sentResult = await sendTelegramPhoto(parentChatId, snapCanvas, caption);
+  }
+  if (CFG.adminId && String(CFG.adminId) !== String(parentChatId)) {
+    await sendTelegramPhoto(
+      CFG.adminId,
+      snapCanvas,
+      caption + `\n📞 Ota-ona tel: <code>${student.parentPhone}</code>\n📩 Ota-onaga yuborildi: ${sentResult.ok ? "Ha ✓" : "Yo‘q (" + sentResult.reason + ")"}`
+    );
+  }
+
+  $("scan-result-sub").textContent = sentResult.ok
+    ? `✅ Ota-onaga rasm, ism-familiya, guruh va vaqt (${timeStr}) yuborildi!`
+    : `⚠️ Xabar yuborilmadi: ${sentResult.reason}`;
+
+  LOGS.unshift({
+    id: Date.now(),
+    name: student.name,
+    group: student.group,
+    time: timeStr,
+    date: dateStr,
+    photo: photoDataUrl,
+    sentToParent: sentResult.ok,
+    reason: sentResult.reason
+  });
+  if (LOGS.length > 60) LOGS.pop();
+  saveState();
+  renderLogs();
+}
+
+async function sendTelegramPhoto(chatId, canvasEl, caption) {
+  if (!CFG.token) return { ok: false, reason: "Token kiritilmagan" };
+  if (!chatId) return { ok: false, reason: "Ota-ona Chat ID topilmadi" };
+  return new Promise(resolve => {
+    try {
+      canvasEl.toBlob(async blob => {
+        if (!blob) {
+          resolve({ ok: false, reason: "Rasmni olishda xato (CORS/Canvas)" });
+          return;
+        }
+        try {
+          const fd = new FormData();
+          fd.append("chat_id", chatId);
+          fd.append("photo", blob, "face_id.jpg");
+          fd.append("caption", caption);
+          fd.append("parse_mode", "HTML");
+          const res = await fetch(`https://api.telegram.org/bot${CFG.token}/sendPhoto`, {
+            method: "POST",
+            body: fd
+          });
+          const data = await res.json();
+          if (data.ok) {
+            resolve({ ok: true, reason: "Yuborildi" });
+          } else {
+            resolve({ ok: false, reason: data.description || "Telegram API rad etdi" });
+          }
+        } catch (e) {
+          resolve({ ok: false, reason: "Internet yoki tarmoq xatosi" });
+        }
+      }, "image/jpeg", 0.85);
+    } catch (e) {
+      resolve({ ok: false, reason: "Kameradan rasm kesishda CORS cheklovi" });
+    }
+  });
+}
+
+async function sendTelegramText(chatId, text, replyMarkup = null) {
+  if (!CFG.token || !chatId) return false;
+  try {
+    const payload = { chat_id: chatId, text, parse_mode: "HTML" };
+    if (replyMarkup) payload.reply_markup = replyMarkup;
+    const res = await fetch(`https://api.telegram.org/bot${CFG.token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    return !!data.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function tgApiCall(method, paramsObj = {}) {
+  const qs = new URLSearchParams(paramsObj).toString();
+  const url = `https://api.telegram.org/bot${CFG.token}/${method}` + (qs ? `?${qs}` : "");
+  try {
+    const res = await fetch(url);
+    return await res.json();
+  } catch (err) {
+    return new Promise(resolve => {
+      const cbName = "tg_cb_" + Math.random().toString(36).slice(2);
+      const script = document.createElement("script");
+      const timer = setTimeout(() => {
+        delete window[cbName];
+        script.remove();
+        resolve({ ok: false });
+      }, 6000);
+      window[cbName] = data => {
+        clearTimeout(timer);
+        delete window[cbName];
+        script.remove();
+        resolve(data);
+      };
+      const sep = url.includes("?") ? "&" : "?";
+      script.src = `${url}${sep}callback=${cbName}`;
+      script.onerror = () => {
+        clearTimeout(timer);
+        delete window[cbName];
+        script.remove();
+        resolve({ ok: false });
+      };
+      document.body.appendChild(script);
+    });
+  }
+}
+
+async function syncTelegramUpdates(manual = false) {
+  if (!CFG.token || isSyncingTg) return;
+  isSyncingTg = true;
+  try {
+    const data = await tgApiCall("getUpdates", { offset: LAST_UPDATE_ID + 1, timeout: 0 });
+    if (!data || !data.ok || !Array.isArray(data.result)) {
+      $("bot-status-text").textContent = "⚠️ Bot ulanmadi (Token yoki internetni tekshiring)";
+      if (manual) alert("⚠️ Telegram API bilan bog‘lanishda xatolik. Token yoki internetni tekshiring.");
+      return;
+    }
+    $("bot-status-text").textContent = "@Frontend_it_davomat_bot faol (online)";
+
+    for (const upd of data.result) {
+      LAST_UPDATE_ID = Math.max(LAST_UPDATE_ID, upd.update_id);
+      localStorage.setItem("meta_tg_offset", String(LAST_UPDATE_ID));
+
+      const msg = upd.message;
+      if (!msg || !msg.chat) continue;
+      const chatId = String(msg.chat.id);
+      const text = (msg.text || "").trim();
+
+      if (chatId === String(CFG.adminId)) {
+        const draftKey = "meta_admin_draft_" + chatId;
+        let draft = JSON.parse(localStorage.getItem(draftKey) || "null");
+
+        if (text.startsWith("/start") || text === "📋 O‘quvchilar ro‘yxati") {
+          adminUnlocked = true;
+          localStorage.removeItem(draftKey);
+          if (text === "📋 O‘quvchilar ro‘yxati") {
+            const listTxt = STUDENTS.length
+              ? STUDENTS.map((s, idx) => `${idx + 1}. <b>${s.name}</b> (${s.group}) — Ota-ona: <code>${s.parentPhone}</code>`).join("\n")
+              : "Hali o‘quvchi qo‘shilmagan.";
+            await sendTelegramText(chatId, `📚 <b>${CFG.schoolName} o‘quvchilari (${STUDENTS.length} nafar):</b>\n\n` + listTxt);
+          } else {
+            await sendTelegramText(
+              chatId,
+              `👋 Assalomu alaykum, Admin!\n<b>${CFG.schoolName} Face ID</b> botiga xush kelibsiz.\n\nO‘quvchini to‘g‘ridan-to‘g‘ri botning o‘zidan qo‘shish uchun <b>«➕ O‘quvchi qo‘shish»</b> tugmasini bosing:`,
+              {
+                keyboard: [
+                  [{ text: "➕ O‘quvchi qo‘shish" }],
+                  [{ text: "📋 O‘quvchilar ro‘yxati" }]
+                ],
+                resize_keyboard: true
+              }
+            );
+          }
+          checkAdminAccess();
+        } else if (text === "➕ O'quvchi qo'shish" || text === "➕ O‘quvchi qo‘shish") {
+          adminUnlocked = true;
+          localStorage.setItem(draftKey, JSON.stringify({ step: "name" }));
+          await sendTelegramText(
+            chatId,
+            `➕ <b>Yangi o‘quvchi qo‘shish (1/4 qadam)</b>\n\nO‘quvchining <b>Ism va Familiyasini</b> yozib yuboring:\n<i>Masalan: Abdulloh Karimov</i>`
+          );
+          checkAdminAccess();
+        } else if (draft) {
+          if (draft.step === "name") {
+            draft.name = text;
+            draft.step = "group";
+            localStorage.setItem(draftKey, JSON.stringify(draft));
+            await sendTelegramText(chatId, `✅ Ism: <b>${text}</b>\n\nEndi <b>Guruh yoki Sinfni</b> yozing (2/4 qadam):\n<i>Masalan: Frontend-12</i>`);
+          } else if (draft.step === "group") {
+            draft.group = text;
+            draft.step = "phone";
+            localStorage.setItem(draftKey, JSON.stringify(draft));
+            await sendTelegramText(chatId, `✅ Guruh: <b>${text}</b>\n\nEndi <b>ota-onaning Telegram ochilgan telefon raqamini</b> kiriting (3/4 qadam):\n<i>Masalan: +998901234567</i>`);
+          } else if (draft.step === "phone") {
+            const cleanPhone = normPhone(text);
+            if (!cleanPhone || cleanPhone.length < 10) {
+              await sendTelegramText(chatId, `❌ Telefon raqam noto‘g‘ri. Masalan: <code>+998901234567</code> ko‘rinishida yuboring.`);
+            } else {
+              draft.phone = cleanPhone;
+              draft.step = "photo";
+              localStorage.setItem(draftKey, JSON.stringify(draft));
+              await sendTelegramText(
+                chatId,
+                `✅ Raqam: <code>${cleanPhone}</code>\n\nEndi o‘quvchining <b>yuzi aniq ko‘ringan rasmini</b> botga yuboring (4/4 qadam)!`
+              );
+            }
+          } else if (draft.step === "photo" && Array.isArray(msg.photo) && msg.photo.length) {
+            const bestPhoto = msg.photo[msg.photo.length - 1];
+            const fileRes = await fetch(`https://api.telegram.org/bot${CFG.token}/getFile?file_id=${bestPhoto.file_id}`);
+            const fileData = await fileRes.json();
+            let dataUrl = "";
+            let descriptor = null;
+
+            if (fileData.ok && fileData.result && fileData.result.file_path) {
+              const imgUrl = `https://api.telegram.org/file/bot${CFG.token}/${fileData.result.file_path}`;
+              const imgBlob = await (await fetch(imgUrl)).blob();
+              dataUrl = await new Promise(res => {
+                const r = new FileReader();
+                r.onload = () => res(r.result);
+                r.readAsDataURL(imgBlob);
+              });
+              if (modelsLoaded) {
+                const imgEl = new Image();
+                imgEl.crossOrigin = "anonymous";
+                await new Promise(res => { imgEl.onload = res; imgEl.src = dataUrl; });
+                const det = await faceapi
+                  .detectSingleFace(imgEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
+                  .withFaceLandmarks()
+                  .withFaceDescriptor();
+                if (det) descriptor = Array.from(det.descriptor);
+              }
+            }
+
+            if (!descriptor) {
+              await sendTelegramText(
+                chatId,
+                `⚠️ <b>Yuz biometrik kodi aniqlanmadi!</b>\nIltimos, o‘quvchining yuzi aniq va yorug‘ ko‘ringan boshqa rasm yuboring.`
+              );
+            } else {
+              const parentEntry = PHONE_MAP[draft.phone];
+              STUDENTS.push({
+                id: "st_" + Date.now(),
+                name: draft.name,
+                group: draft.group,
+                parentPhone: draft.phone,
+                parentChatId: (parentEntry && parentEntry.chatId) || "",
+                avatar: dataUrl,
+                descriptors: [descriptor]
+              });
+              saveState();
+              rebuildMatcher();
+              renderStudentsList();
+              localStorage.removeItem(draftKey);
+              await sendTelegramText(
+                chatId,
+                `🎉 <b>O‘quvchi bot orqali Face ID ga saqlandi!</b>\n\n👤 <b>Ism:</b> ${draft.name}\n📚 <b>Guruh:</b> ${draft.group}\n📞 <b>Ota-ona:</b> <code>${draft.phone}</code>\n\nEndi terminal kamera oldidan o‘tganda ota-onasiga rasmi, ismi, guruhi va kelgan soati yuboriladi.`
+              );
+            }
+          }
+        }
+      } else {
+        if (text.startsWith("/start")) {
+          await sendTelegramText(
+            chatId,
+            `🎓 <b>${CFG.schoolName}</b> rasmiy davomat botiga xush kelibsiz!\n\nFarzandingiz maktabga kelganida uning <b>jonli rasmi, ismi-familiyasi, guruhi va kelgan soati</b> sizga yuborilishi uchun pastdagi <b>«📱 Telefon raqamni yuborish»</b> tugmasini bosing:`,
+            {
+              keyboard: [[{ text: "📱 Telefon raqamni yuborish", request_contact: true }]],
+              resize_keyboard: true,
+              one_time_keyboard: true
+            }
+          );
+        }
+        const rawPhone = (msg.contact && msg.contact.phone_number) || (text.replace(/\s+/g, "").match(/^\+?\d{9,15}$/) ? text : "");
+        if (rawPhone) {
+          const clean = normPhone(rawPhone);
+          PHONE_MAP[clean] = {
+            chatId,
+            name: [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ") || "Ota-ona",
+            updatedAt: new Date().toLocaleString("uz-UZ")
+          };
+          let linkedNames = [];
+          STUDENTS.forEach(st => {
+            if (normPhone(st.parentPhone) === clean) {
+              st.parentChatId = chatId;
+              linkedNames.push(`${st.name} (${st.group})`);
+            }
+          });
+          saveState();
+          await sendTelegramText(
+            chatId,
+            linkedNames.length
+              ? `✅ Raqamingiz (<code>${clean}</code>) muvaffaqiyatli tasdiqlandi!\n👨‍🎓 Farzandingiz: <b>${linkedNames.join(", ")}</b>.\nEndi farzandingiz maktabga kirishi bilan sizga rasmi, ismi, guruhi va kelgan soati yuboriladi.`
+              : `✅ Raqamingiz (<code>${clean}</code>) qabul qilindi! Admin o‘quvchi profiliga shu raqamni kiritishi bilan xabarnomalar avtomatik ishlaydi.`
+          );
+        }
+      }
+    }
+    renderParentsMap();
+    renderStudentsList();
+    if (manual) alert("✅ Telegram bot bilan sinxronizatsiya yakunlandi!");
+  } catch (e) {
+  } finally {
+    isSyncingTg = false;
+  }
+}
+
+setInterval(() => syncTelegramUpdates(false), 3500);
+
+function checkAdminAccess() {
+  if (adminUnlocked) {
+    $("admin-lock-view").style.display = "none";
+    $("admin-panel-view").style.display = "block";
+    renderStudentsList();
+  } else {
+    $("admin-lock-view").style.display = "block";
+    $("admin-panel-view").style.display = "none";
+  }
+}
+
+$("btn-verify-admin").onclick = () => {
+  const val = $("admin-id-input").value.trim();
+  if (val === String(CFG.adminId)) {
+    adminUnlocked = true;
+    checkAdminAccess();
+    startRegCamera();
+  } else {
+    $("admin-lock-msg").textContent = "❌ Noto‘g‘ri Chat ID! Faqat tasdiqlangan Admin ID (" + CFG.adminId + ") kira oladi.";
+  }
+};
+
+$("btn-check-bot-start").onclick = async () => {
+  $("admin-lock-msg").textContent = "⏳ Bot tekshirilmoqda...";
+  await syncTelegramUpdates(false);
+  if (adminUnlocked) {
+    startRegCamera();
+  } else {
+    $("admin-lock-msg").textContent = "ℹ️ Botga (@Frontend_it_davomat_bot) kirib /start bosing, so‘ng qayta tekshiring.";
+  }
+};
+
+$("btn-capture-student").onclick = async () => {
+  if (!modelsLoaded) return alert("AI Face ID modeli hali yuklanmoqda, biroz kuting...");
+  const name = $("st-name").value.trim();
+  const group = $("st-group").value.trim();
+  const phone = normPhone($("st-parent-phone").value.trim());
+  const manualChatId = $("st-parent-chatid").value.trim();
+
+  if (!name || !group || !phone) {
+    $("reg-status").style.color = "#ef4444";
+    $("reg-status").textContent = "❌ Ism-familiya, guruh va ota-ona telefon raqamini kiriting!";
+    return;
+  }
+
+  const src = getActiveSource(true);
+  $("reg-status").style.color = "#38bdf8";
+  $("reg-status").textContent = "⏳ 3 ta kadr skanerlanmoqda, kameraga qarab turing...";
+
+  const collectedDescriptors = [];
+  for (let i = 0; i < 3; i++) {
+    const det = await faceapi
+      .detectSingleFace(src, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+      .withFaceLandmarks()
+      .withFaceDescriptor();
+    if (det) {
+      collectedDescriptors.push(Array.from(det.descriptor));
+    }
+    if (i < 2) await new Promise(r => setTimeout(r, 250));
+  }
+
+  if (!collectedDescriptors.length) {
+    $("reg-status").style.color = "#ef4444";
+    $("reg-status").textContent = "❌ Yuz aniqlanmadi! Kameraga to‘g‘ri qarab yorug‘roq joyda qayta urinib ko‘ring.";
+    return;
+  }
+
+  const snap = document.createElement("canvas");
+  snap.width = src.videoWidth || src.naturalWidth || 400;
+  snap.height = src.videoHeight || src.naturalHeight || 300;
+  snap.getContext("2d").drawImage(src, 0, 0, snap.width, snap.height);
+
+  let avatar = "";
+  try {
+    avatar = snap.toDataURL("image/jpeg", 0.8);
+  } catch (e) {
+    avatar = "";
+  }
+
+  const matchedParent = PHONE_MAP[phone];
+  const finalChatId = manualChatId || (matchedParent && matchedParent.chatId) || "";
+
+  const newStudent = {
+    id: "st_" + Date.now(),
+    name,
+    group,
+    parentPhone: phone,
+    parentChatId: finalChatId,
+    avatar,
+    descriptors: collectedDescriptors
+  };
+
+  STUDENTS.push(newStudent);
+  saveState();
+  rebuildMatcher();
+  renderStudentsList();
+
+  $("st-name").value = "";
+  $("st-group").value = "";
+  $("st-parent-phone").value = "";
+  $("st-parent-chatid").value = "";
+
+  $("reg-status").style.color = "#10b981";
+  $("reg-status").textContent = finalChatId
+    ? `✅ ${name} (${group}) Face ID bazasiga ${collectedDescriptors.length} ta kadr bilan qo‘shildi va ota-ona Telegrami ulandi!`
+    : `✅ ${name} (${group}) Face ID bazasiga ${collectedDescriptors.length} ta kadr bilan qo‘shildi! Ota-ona botga /start bosib raqam yuborganda avtomatik ulanadi.`;
+
+  if (CFG.adminId) {
+    await sendTelegramPhoto(
+      CFG.adminId,
+      snap,
+      `🆕 <b>Yangi o‘quvchi Face ID ga qo‘shildi</b>\n👤 <b>Ism-familiya:</b> ${name}\n📚 <b>Guruh:</b> ${group}\n📞 <b>Ota-ona:</b> <code>${phone}</code>`
+    );
+  }
+};
+
+function renderLogs() {
+  $("today-count").textContent = LOGS.length + " ta";
+  if (!LOGS.length) return;
+  $("attendance-logs").innerHTML = LOGS.map(l => `
+    <div class="log-item">
+      ${l.photo ? `<img src="${l.photo}" alt="${l.name}">` : `<div style="width:54px;height:54px;border-radius:10px;background:#1e293b;display:grid;place-items:center;">👤</div>`}
+      <div class="log-meta">
+        <b>${l.name}</b>
+        <span>📚 ${l.group} · 🕒 ${l.time} (${l.date})</span>
+      </div>
+      <span class="${l.sentToParent ? "tag-ok" : "tag-warn"}">
+        ${l.sentToParent ? "Telegramga ketdi ✓" : (l.reason || "Ota-ona botga kirmagan")}
+      </span>
+    </div>
+  `).join("");
+}
+
+function renderStudentsList() {
+  $("students-total").textContent = STUDENTS.length + " nafar";
+  $("students-list").innerHTML = STUDENTS.length
+    ? STUDENTS.map(st => {
+        const count = Array.isArray(st.descriptors) ? st.descriptors.length : (st.descriptor ? 1 : 0);
+        return `
+          <div class="student-card">
+            <div class="student-left">
+              ${st.avatar ? `<img src="${st.avatar}" alt="${st.name}">` : `<div style="width:48px;height:48px;border-radius:50%;background:#1e293b;display:grid;place-items:center;">👤</div>`}
+              <div>
+                <b>${st.name}</b>
+                <div style="font-size:12.5px;color:var(--mut);">📚 ${st.group} · 📞 ${st.parentPhone} · 🧠 ${count} kadr</div>
+                <div style="font-size:11.5px;color:${st.parentChatId ? "#34d399" : "#fbbf24"};">
+                  ${st.parentChatId ? "✅ Telegram ulangan (ID: " + st.parentChatId + ")" : "⏳ Ota-ona botga /start bosishi kutilmoqda"}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-no" style="padding:7px 10px;font-size:12px;" onclick="deleteStudent('${st.id}')">🗑</button>
+          </div>
+        `;
+      }).join("")
+    : `<div style="color:var(--mut);font-size:14px;">Hali o‘quvchi qo‘shilmagan.</div>`;
+}
+
+window.deleteStudent = id => {
+  if (!confirm("O‘quvchini Face ID bazasidan o‘chirasizmi?")) return;
+  STUDENTS = STUDENTS.filter(s => s.id !== id);
+  saveState();
+  rebuildMatcher();
+  renderStudentsList();
+};
+
+function renderParentsMap() {
+  const entries = Object.entries(PHONE_MAP);
+  $("parents-map-list").innerHTML = entries.length
+    ? entries.map(([phone, info]) => `
+      <div class="log-item">
+        <div class="log-meta">
+          <b>${info.name} — ${phone}</b>
+          <span>Telegram Chat ID: <code>${info.chatId}</code> · Ulangan: ${info.updatedAt}</span>
+        </div>
+        <span class="tag-ok">Faol ✓</span>
+      </div>
+    `).join("")
+    : `<div style="color:var(--mut);font-size:14px;">Hali birorta ota-ona botga raqam yubormagan. Ota-onalar @Frontend_it_davomat_bot ga kirib /start bosishi kerak.</div>`;
+}
+
+$("btn-export-db").onclick = () => {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    students: STUDENTS,
+    phones: PHONE_MAP,
+    logs: LOGS
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `meta-faceid-baza-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+$("btn-import-db-trigger").onclick = () => $("import-db-file").click();
+$("import-db-file").onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (Array.isArray(data.students)) STUDENTS = data.students;
+    if (data.phones && typeof data.phones === "object") PHONE_MAP = Object.assign({}, PHONE_MAP, data.phones);
+    if (Array.isArray(data.logs)) LOGS = data.logs;
+    saveState();
+    rebuildMatcher();
+    renderStudentsList();
+    renderParentsMap();
+    renderLogs();
+    alert("✅ Baza muvaffaqiyatli yuklandi!");
+  } catch (err) {
+    alert("❌ JSON fayl o‘qishda xatolik yuz berdi.");
+  }
+  e.target.value = "";
+};
+
+$("btn-start-scan").onclick = startScannerCamera;
+$("btn-sync-tg").onclick = () => syncTelegramUpdates(true);
+$("btn-fetch-parents").onclick = () => syncTelegramUpdates(true);
+
+$("btn-switch-cam").onclick = () => {
+  facingMode = facingMode === "user" ? "environment" : "user";
+  CFG.deviceId = "";
+  startScannerCamera();
+};
+$("btn-reg-switch").onclick = () => {
+  facingMode = facingMode === "user" ? "environment" : "user";
+  CFG.deviceId = "";
+  startRegCamera();
+};
+
+$("btn-test-msg").onclick = async () => {
+  const ok = await sendTelegramText(
+    CFG.adminId,
+    `✅ <b>${CFG.schoolName} Face ID</b> tizimi test xabari!\n🕒 Soat: ${new Date().toLocaleTimeString("uz-UZ")}`
+  );
+  alert(ok ? "✅ Test xabar Admin Telegramiga yuborildi!" : "❌ Xabar yuborilmadi. Internet yoki Tokenni tekshiring.");
+};
+
+$("btn-send-welcome-menu").onclick = async () => {
+  await syncTelegramUpdates(true);
+};
+
+$("cam-mode-select").onchange = e => {
+  const isCctv = e.target.value === "cctv";
+  $("device-cam-wrap").style.display = isCctv ? "none" : "block";
+  $("cctv-cam-wrap").style.display = isCctv ? "block" : "none";
+};
+
+$("btn-save-cam").onclick = () => {
+  CFG.camMode = $("cam-mode-select").value;
+  CFG.deviceId = $("video-devices-select").value;
+  CFG.cctvUrl = $("cctv-url-input").value.trim();
+  CFG.cooldownMin = Number($("cooldown-input").value) || 60;
+  CFG.matchThreshold = Number($("match-threshold-input").value) || 0.52;
+  saveState();
+  rebuildMatcher();
+  startScannerCamera();
+  $("settings-msg").textContent = "✅ Kamera va aniqlik sozlamalari saqlandi!";
+};
+
+$("btn-save-bot").onclick = () => {
+  CFG.token = $("cfg-token").value.trim();
+  CFG.adminId = $("cfg-admin-id").value.trim();
+  CFG.schoolName = $("cfg-school-name").value.trim() || "Meta IT School";
+  saveState();
+  $("settings-msg").textContent = "✅ Bot va xavfsizlik sozlamalari saqlandi!";
+};
+
+$("btn-toggle-token").onclick = () => {
+  const inp = $("cfg-token");
+  inp.type = inp.type === "password" ? "text" : "password";
+};
+
+$("cam-mode-select").value = CFG.camMode;
+$("cctv-url-input").value = CFG.cctvUrl;
+$("cooldown-input").value = CFG.cooldownMin;
+$("match-threshold-input").value = CFG.matchThreshold || 0.52;
+$("cfg-token").value = CFG.token;
+$("cfg-admin-id").value = CFG.adminId;
+$("cfg-school-name").value = CFG.schoolName;
+$("cam-mode-select").dispatchEvent(new Event("change"));
+
+renderLogs();
+renderStudentsList();
+renderParentsMap();
+loadModels().then(() => startScannerCamera());
+tgApiCall("deleteWebhook", { drop_pending_updates: "false" }).then(() => syncTelegramUpdates(false));
+</script>
+</body>
+</html>
